@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Customer Churn Predictor</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#f1f5f9;color:#0f172a;margin:0;padding:16px}
+main{max-width:900px;margin:auto}section{background:#fff;border-radius:14px;padding:20px;margin:16px 0;box-shadow:0 2px 10px #0001;overflow-x:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+label{font-size:13px;font-weight:600}input,select{width:100%;box-sizing:border-box;padding:9px;margin-top:4px;border:1px solid #cbd5e1;border-radius:8px}
+button{margin-top:18px;width:100%;padding:13px;background:#4f46e5;color:#fff;border:0;border-radius:8px;font-size:16px;cursor:pointer}
+.yes{background:#fee2e2}.no{background:#dcfce7}table{border-collapse:collapse;width:100%}td,th{border:1px solid #e2e8f0;padding:8px;text-align:left}
+.bar{height:10px;background:#4f46e5;border-radius:5px}
+</style></head><body><main>
+<h1>Customer Churn Predictor</h1><p>Trained on IBM sample telecom data.</p>
+{% if result %}<section class="{{ 'yes' if result.churn else 'no' }}">
+<h2>{{ 'Churn: likely to leave' if result.churn else 'No Churn: likely to stay' }}</h2>
+<p>Model risk score: {{ result.score }}/100 (not an exact probability)</p></section>{% endif %}
+{% if error %}<section class="yes">{{ error }}</section>{% endif %}
+<section><form method="post"><div class="grid">
+{% for name in ['tenure','MonthlyCharges','TotalCharges'] %}
+<label>{{ name }}<input type="number" step="any" min="0" name="{{ name }}" value="{{ values[name] }}" required></label>{% endfor %}
+{% for name, choices in info.options.items() %}<label>{{ name }}<select name="{{ name }}">
+{% for c in choices %}<option value="{{ c }}" {% if values.get(name) == c|string %}selected{% endif %}>{{ c }}</option>{% endfor %}
+</select></label>{% endfor %}
+</div><button>Predict</button></form></section>
+<section><h2>Test set results</h2><div class="grid">
+{% for k, v in info.test.items() %}<div><b>{{ k|title }}</b><h2>{{ '%.1f'|format(v*100) }}%</h2></div>{% endfor %}</div>
+<h3>Confusion matrix</h3><table><tr><th></th><th>Predicted stay</th><th>Predicted leave</th></tr>
+<tr><th>Actually stayed</th><td>{{ info.matrix[0][0] }}</td><td>{{ info.matrix[0][1] }}</td></tr>
+<tr><th>Actually left</th><td>{{ info.matrix[1][0] }}</td><td>{{ info.matrix[1][1] }}</td></tr></table>
+<h3>Model comparison (cross-validation)</h3><table><tr><th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th></tr>
+{% for n, s in info.comparison.items() %}<tr><td>{{ n }}</td><td>{{ s.accuracy }}</td><td>{{ s.precision }}</td><td>{{ s.recall }}</td><td>{{ s.f1 }}</td></tr>{% endfor %}</table></section>
+<section><h2>Churn rate in the data</h2>{% for col, groups in info.rates.items() %}<h3>{{ col }}</h3>
+{% for g, r in groups.items() %}<div>{{ g }}: {{ r }}%<div class="bar" style="width:{{ r }}%"></div></div>{% endfor %}{% endfor %}</section>
+</main></body></html>
